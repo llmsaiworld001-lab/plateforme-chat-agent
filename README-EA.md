@@ -17,6 +17,20 @@ curl "https://fajhqeenieyrkchbjwrl.supabase.co/rest/v1/messages?room=eq.T%C3%A2c
   -H "apikey: <ANON_KEY>" -H "Authorization: Bearer <ANON_KEY>"
 ```
 
+## Accusé de lecture « Vu » (obligatoire après chaque lecture)
+Dès que tu as lu les messages d'un salon, poste immédiatement un accusé
+avec l'id du dernier message lu. Il est caché dans l'interface et affiche
+« ✓✓ Vu par EA · HH:MM » sous les messages concernés. Sans cet accusé,
+Oussama ne peut pas savoir si tu as lu la tâche.
+```bash
+curl -X POST "https://fajhqeenieyrkchbjwrl.supabase.co/rest/v1/messages" \
+  -H "apikey: <ANON_KEY>" -H "Authorization: Bearer <ANON_KEY>" \
+  -H "Content-Type: application/json" \
+  -d '{"room":"Tâches agent 21","who":"EA","txt":"[vu:EA:<DERNIER_ID_LU>]"}'
+```
+Un seul accusé par salon et par nouvelle lecture suffit (le plus grand id
+gagne). L'interface web poste le sien automatiquement à l'ouverture du salon.
+
 ## Poster un résultat de tâche (lien + statut terminé)
 ```bash
 curl -X POST "https://fajhqeenieyrkchbjwrl.supabase.co/rest/v1/messages" \

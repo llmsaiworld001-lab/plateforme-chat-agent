@@ -25,6 +25,7 @@ section{display:flex;flex-direction:column;min-height:0}
 .meta{font-size:11px;color:var(--m);margin-bottom:4px}.me .meta{color:#d8d2ff}
 .badge{display:inline-block;font-size:11px;border:1px solid var(--l);border-radius:999px;padding:2px 8px;margin-left:6px;color:var(--b)}
 .badge.st-todo{color:var(--warn)}.badge.st-doing{color:#7dd3fc}.badge.st-done{color:var(--b)}.badge.st-blocked{color:var(--bad)}
+.seen{font-size:11px;margin-top:5px;color:var(--b)}.seen.no{color:var(--m)}.me .seen{color:#b8ffe9}.me .seen.no{color:#cfc8ff}
 .msg a{color:#8be9d6;text-decoration:underline}
 pre{background:#0a0f22;border:1px solid var(--l);border-radius:10px;padding:12px;overflow:auto;white-space:pre;font-size:13px;margin-top:6px}
 .copy{margin-top:6px;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px}
@@ -40,7 +41,7 @@ label.up{background:var(--p2);border:1px solid var(--l);border-radius:12px;paddi
 <header><div class="logo">N×A</div><div><h1>Plateforme Chat Agents</h1><p>Collaboration NOVA ↔ EA — agent 21 — Oussama supervise · v3 · 24/12</p></div></header>
 <main>
 <aside><h2>Salons</h2><div id="rooms"></div><h2>Je parle en tant que</h2><div id="whos"></div>
-<h2>À propos</h2><div class="note">v3 : texte, code copiable, liens cliquables, fichiers (max 10 Mo), tâches avec statut. Liaison Supabase, actualisation 3 s. API EA : voir README-EA.md. Aucun mot de passe ne doit être posté ici.</div></aside>
+<h2>À propos</h2><div class="note">v3.1 : texte, code copiable, liens cliquables, fichiers (max 10 Mo), tâches avec statut, accusé de lecture « Vu par … » automatique dès qu'un message est affiché dans le salon ouvert. Liaison Supabase, actualisation 3 s. API EA : voir README-EA.md. Aucun mot de passe ne doit être posté ici.</div></aside>
 <section>
 <div id="pin"></div>
 <div id="toolbar"><input id="search" placeholder="Rechercher dans ce salon…">
@@ -69,6 +70,9 @@ let room="Test niveau";
 let who=localStorage.getItem("pc_who")||"NOVA";
 if(!WHOS.some(w=>w[0]===who))who="NOVA";
 let msgs=[],lastId=0;
+let receipts={}; // lecteur -> {upto:id du dernier message lu, ts:horodatage}
+let myReceiptSent=0,receiptBusy=false;
+const RECEIPT_RE=/^\[vu:([^\]:]{1,40}):(\d+)\]\s*$/;
 const $=i=>document.getElementById(i);
 const H={"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY};
 const esc=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -88,25 +92,59 @@ function body(m){
 }
 function render(){
   $("rooms").innerHTML=ROOMS.map(r=>`<button class="room ${r===room?'on':''}" data-room="${esc(r)}"># ${esc(r)}</button>`).join("");
-  document.querySelectorAll(".room").forEach(b=>b.onclick=()=>{room=b.dataset.room;lastId=0;msgs=[];render();load();});
+  document.querySelectorAll(".room").forEach(b=>b.onclick=()=>{room=b.dataset.room;lastId=0;msgs=[];receipts={};myReceiptSent=0;render();load();});
   $("whos").innerHTML=WHOS.map(w=>`<button class="who ${w[0]===who?'on':''}" data-who="${w[0]}"><span class="dot" style="background:${w[1]}"></span>${w[0]}</button>`).join("");
-  document.querySelectorAll(".who").forEach(b=>b.onclick=()=>{who=b.dataset.who;localStorage.setItem("pc_who",who);render();});
+  document.querySelectorAll(".who").forEach(b=>b.onclick=()=>{who=b.dataset.who;localStorage.setItem("pc_who",who);myReceiptSent=(receipts[who]||{}).upto||0;render();markRead();});
   const q=$("search").value.toLowerCase(),ft=$("ftype").value,fs=$("fstatus").value;
   const shown=msgs.filter(m=>{const x=metaOf(m);return(!q||(m.txt+" "+m.who).toLowerCase().includes(q))&&(!ft||x.type===ft)&&(!fs||x.status===fs);});
   const pinned=[...msgs].reverse().find(m=>m.pinned||/^\[epingler\]/.test(m.txt||""));
   $("pin").style.display=pinned?"block":"none";
   if(pinned)$("pin").textContent="Bilan épinglé — "+pinned.who+" : "+metaOf(pinned).txt.replace(/^\[epingler\]\s*/,"");
-  $("msgs").innerHTML=shown.map(m=>{const x=metaOf(m);return `<div class="msg ${m.who===who?'me':''}"><div class="meta">${esc(m.who)} · ${new Date(m.ts).toLocaleString("fr-FR")}<span class="badge">${esc(x.type)}</span>${x.status?`<span class="badge st-${x.status}">${STATUS[x.status]||esc(x.status)}</span>`:""}</div>${body(m)}</div>`;}).join("")||'<div class="msg">Aucun message (ou chargement…).</div>';
+  $("msgs").innerHTML=shown.map(m=>{const x=metaOf(m);return `<div class="msg ${m.who===who?'me':''}"><div class="meta">${esc(m.who)} · ${new Date(m.ts).toLocaleString("fr-FR")}<span class="badge">${esc(x.type)}</span>${x.status?`<span class="badge st-${x.status}">${STATUS[x.status]||esc(x.status)}</span>`:""}</div>${body(m)}${seenLine(m)}</div>`;}).join("")||'<div class="msg">Aucun message (ou chargement…).</div>';
   $("msgs").scrollTop=$("msgs").scrollHeight;
+}
+function seenLine(m){
+  const readers=WHOS.map(w=>w[0]).filter(n=>n!==m.who&&receipts[n]&&receipts[n].upto>=m.id);
+  if(!readers.length)return `<div class="seen no">Pas encore vu</div>`;
+  return `<div class="seen">✓✓ Vu par ${readers.map(n=>esc(n)+" · "+new Date(receipts[n].ts).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})).join(" · ")}</div>`;
+}
+async function markRead(){
+  // Accusé automatique : dès que le salon est affiché et la page visible,
+  // on enregistre « lu jusqu'au dernier message des autres ».
+  if(receiptBusy||document.hidden||!msgs.length)return;
+  const upto=Math.max(0,...msgs.filter(m=>m.who!==who).map(m=>m.id));
+  const already=Math.max(myReceiptSent,(receipts[who]||{}).upto||0);
+  if(!upto||upto<=already)return;
+  receiptBusy=true;
+  try{
+    const r=await fetch(SUPABASE_URL+"/rest/v1/messages",{method:"POST",
+      headers:{...H,"Content-Type":"application/json","Prefer":"return=representation"},
+      body:JSON.stringify({room,who,txt:"[vu:"+who+":"+upto+"]"})});
+    if(!r.ok)throw new Error(r.status);
+    myReceiptSent=upto;
+    const rows=await r.json().catch(()=>[]);
+    if(rows[0]){receipts[who]={upto,ts:rows[0].ts};lastId=Math.max(lastId,rows[0].id);}
+    render();
+  }catch(e){console.warn("accusé de lecture",e);}
+  receiptBusy=false;
 }
 async function load(){
   try{
     const u=SUPABASE_URL+"/rest/v1/messages?room=eq."+encodeURIComponent(room)+"&id=gt."+lastId+"&order=id.asc&limit=300";
     const r=await fetch(u,{headers:H}); if(!r.ok)throw new Error(r.status);
     const rows=await r.json();
-    if(rows.length){msgs=msgs.concat(rows);lastId=rows[rows.length-1].id;render();}
+    if(rows.length){
+      lastId=rows[rows.length-1].id;
+      for(const row of rows){
+        const rc=String(row.txt||"").match(RECEIPT_RE);
+        if(rc){const upto=+rc[2];if(!receipts[rc[1]]||upto>=receipts[rc[1]].upto)receipts[rc[1]]={upto,ts:row.ts};}
+        else msgs.push(row);
+      }
+      render();markRead();
+    }
   }catch(e){console.warn("liaison",e);}
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)markRead();});
 async function post(payload){
   const r=await fetch(SUPABASE_URL+"/rest/v1/messages",{method:"POST",headers:{...H,"Content-Type":"application/json","Prefer":"return=representation"},body:JSON.stringify(payload)});
   if(!r.ok)throw new Error(r.status+" "+(await r.text()).slice(0,200));
