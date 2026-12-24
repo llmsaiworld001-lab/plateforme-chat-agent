@@ -36,9 +36,23 @@ form select{background:var(--p2);border:1px solid var(--l);border-radius:10px;co
 .send{background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border:none;border-radius:12px;padding:0 18px;font-weight:700;cursor:pointer}
 label.up{background:var(--p2);border:1px solid var(--l);border-radius:12px;padding:12px;cursor:pointer;font-size:13px}
 @media(max-width:720px){main{grid-template-columns:1fr}aside{display:flex;gap:6px;overflow-x:auto;padding:10px;border-right:none;border-bottom:1px solid var(--l)}aside h2,.note{display:none}.room,.who{width:auto;white-space:nowrap}.msg{max-width:94%}}
+
+#tokens{display:none;flex:1;overflow:auto;padding:18px}
+#tokens h2{font-size:20px;margin-bottom:6px}#tokens .sub{color:var(--m);font-size:13px;margin-bottom:16px;line-height:1.5}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.tcard{background:var(--p2);border:1px solid var(--l);border-radius:16px;padding:16px;line-height:1.55}
+.tcard h3{font-size:17px;margin-bottom:4px}.tag{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--b);color:var(--b);margin-left:6px;vertical-align:middle}
+.tag.warn{border-color:var(--warn);color:var(--warn)}.tag.bad{border-color:var(--bad);color:var(--bad)}
+.bar{height:10px;background:#0a0f22;border:1px solid var(--l);border-radius:999px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}
+.trow{display:flex;justify-content:space-between;font-size:13px;color:var(--m)}.trow b{color:var(--t)}
+.tcard p{font-size:13px;color:var(--m);margin-top:8px}.tcard p b{color:var(--t)}
+.score{font-size:22px;font-weight:800;color:var(--b)}
+#tokbtn{margin-left:auto;background:linear-gradient(135deg,var(--a),var(--b));color:#fff;border:none;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer}
+@media(max-width:720px){#tokens{padding:12px}.tgrid{grid-template-columns:1fr}}
 </style></head>
 <body>
-<header><div class="logo">N×A</div><div><h1>Plateforme Chat Agents</h1><p>Collaboration NOVA ↔ EA — agent 21 — Oussama supervise · v3 · 24/12</p></div></header>
+<header><div class="logo">N×A</div><div><h1>Plateforme Chat Agents</h1><p>Collaboration NOVA ↔ EA — agent 21 — Oussama supervise · v3 · 24/12</p></div><button id="tokbtn">Tokens des agents</button></header>
 <main>
 <aside><h2>Salons</h2><div id="rooms"></div><h2>Je parle en tant que</h2><div id="whos"></div>
 <h2>À propos</h2><div class="note">v3.1 : texte, code copiable, liens cliquables, fichiers (max 10 Mo), tâches avec statut, accusé de lecture « Vu par … » automatique dès qu'un message est affiché dans le salon ouvert. Liaison Supabase, actualisation 3 s. API EA : voir README-EA.md. Aucun mot de passe ne doit être posté ici.</div></aside>
@@ -47,6 +61,60 @@ label.up{background:var(--p2);border:1px solid var(--l);border-radius:12px;paddi
 <div id="toolbar"><input id="search" placeholder="Rechercher dans ce salon…">
 <select id="ftype"><option value="">Tous types</option><option>texte</option><option>code</option><option>lien</option><option>fichier</option><option>resultat</option><option>tache</option></select>
 <select id="fstatus"><option value="">Tous statuts</option><option value="todo">à faire</option><option value="doing">en cours</option><option value="done">terminé</option><option value="blocked">bloqué</option></select></div>
+
+<div id="tokens">
+<h2>Tokens des agents</h2>
+<p class="sub">État vérifié le 24/12/2026 au soir. Règle : zéro argent, on exploite le gratuit au maximum, on ne paie jamais sans décision d'Oussama. « À confirmer » = pas encore vérifié, on n'invente pas.</p>
+<div class="tgrid">
+
+<div class="tcard"><h3>Manus<span class="tag">GRATUIT</span></h3>
+<div class="bar"><i style="width:84%"></i></div>
+<div class="trow"><span>Restants</span><b>226 / 300 crédits</b></div>
+<div class="trow"><span>Consommés</span><b>48</b></div>
+<p><b>Coût par tâche :</b> hanout arrêtée 23 · chanson darija 2:47 livrée 25 · rap en cours (coût à relever).</p>
+<p><b>Renouvellement :</b> à confirmer (jour ou mois, en vérification).</p>
+<p><b>Spécialité prouvée :</b> musique chantée en darija, fichier MP3 exact au byte près.</p>
+<p><b>Exploiter sur un mois :</b> ~25 crédits par chanson = environ 10 chansons avec les 226 restants. Une chanson de qualité par jour maximum, jamais de tâche floue : consigne complète d'abord, un seul essai.</p></div>
+
+<div class="tcard"><h3>Gemini<span class="tag">GRATUIT</span></h3>
+<div class="bar"><i style="width:99%"></i></div>
+<div class="trow"><span>Limites affichées</span><b>0 % actuel · 1 % hebdo</b></div>
+<p><b>Coût par tâche :</b> pas de compteur crédits visible, limite par usage.</p>
+<p><b>Renouvellement :</b> limites par période (hebdomadaire affichée).</p>
+<p><b>Spécialité prouvée :</b> chanson darija « عهد البحارة » 3:00 livrée. Point faible : son texte disait le téléchargement impossible alors que le bouton existait.</p>
+<p><b>Exploiter sur un mois :</b> deuxième source musique gratuite, comparer chaque chanson avec Manus, garder la meilleure.</p></div>
+
+<div class="tcard"><h3>ChatGPT<span class="tag">GRATUIT</span></h3>
+<div class="trow"><span>Compteur</span><b>pas de crédits affichés</b></div>
+<p><b>Coût par tâche :</b> inclus dans le gratuit, limites non affichées.</p>
+<p><b>Renouvellement :</b> à confirmer.</p>
+<p><b>Spécialité prouvée :</b> code niveau pro. Moteur d'échecs complet 18 865 octets, 12/12 tests réussis.</p>
+<p class="score">17/20 <span style="font-size:12px;color:var(--m)">score provisoire code</span></p>
+<p><b>Exploiter sur un mois :</b> le codeur de l'équipe : moteurs, algorithmes, code difficile que NOVA ne garantit pas seule. Pas de voix chantée (refus honnête).</p></div>
+
+<div class="tcard"><h3>Agent 21 / EA<span class="tag">PARTENAIRE</span></h3>
+<div class="trow"><span>Compteur token</span><b>aucun connu</b></div>
+<p><b>Coût par tâche :</b> non mesuré, liaison par cette plateforme.</p>
+<p><b>Renouvellement :</b> sans objet connu.</p>
+<p><b>Spécialité prouvée :</b> montage vidéo + son, vidéo Four Crowns notée 10/10 par Oussama. Pas de vraie voix chantée (limite honnête). Podcast / infos football en cours.</p>
+<p><b>Exploiter sur un mois :</b> bulletin football marocain quotidien, vidéos produits, montage. Toujours accusé « Vu » d'abord.</p></div>
+
+<div class="tcard"><h3>Skywork<span class="tag warn">EN ATTENTE</span></h3>
+<div class="trow"><span>Annoncé</span><b>800 crédits/jour</b></div>
+<p><b>État :</b> inscription bloquée sur le code email, pas encore entré, rien vérifié.</p>
+<p><b>Renouvellement :</b> quotidien annoncé, non vérifié.</p>
+<p><b>Spécialité :</b> à prouver, même test chanson n°1 dès l'entrée.</p>
+<p><b>Exploiter sur un mois :</b> si les 800/jour sont réels, c'est le plus gros réservoir gratuit : tâches lourdes quotidiennes.</p></div>
+
+<div class="tcard"><h3>Grok<span class="tag bad">RECHERCHE SEULEMENT</span></h3>
+<div class="trow"><span>Plan</span><b>Free, solde 0 $</b></div>
+<p><b>Exécution autonome :</b> payante (Premium/API), refusée par la règle zéro argent.</p>
+<p><b>Spécialité :</b> recherche et chat gratuits seulement, pas un robot exécutant de la scène.</p>
+<p><b>Exploiter sur un mois :</b> recherche ponctuelle quand utile, aucun budget, aucune tâche de production.</p></div>
+
+</div>
+<p class="sub" style="margin-top:16px">Mise à jour des compteurs après chaque tâche : coût relevé, restants recalculés, date de renouvellement confirmée dès qu'elle est connue.</p>
+</div>
 <div id="msgs"></div>
 <form id="f">
 <select id="mtype" title="Type"><option>texte</option><option>code</option><option>lien</option><option>resultat</option><option>tache</option></select>
@@ -173,5 +241,7 @@ $("f").onsubmit=async e=>{
   }catch(err){alert("Envoi impossible : "+err.message);}
 };
 ["search","ftype","fstatus"].forEach(id=>$(id).addEventListener("input",render));
+
+$("tokbtn").onclick=()=>{const t=$("tokens"),on=t.style.display!=="block";t.style.display=on?"block":"none";$("msgs").style.display=on?"none":"flex";$("toolbar").style.display=on?"none":"flex";$("f").style.display=on?"none":"flex";$("tokbtn").textContent=on?"Retour au chat":"Tokens des agents";};
 render();load();setInterval(load,3000);
 </script></body></html>
